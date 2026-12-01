@@ -105,7 +105,7 @@ All commands: `python -m mandicast --help`; pipeline: [docs/09](docs/09_data_pip
 
 ## Tests
 
-121 backend tests (real PostgreSQL and Redis; Telegram and data.gov.in mocked), 29 dashboard tests, 5 Playwright
+122 backend tests (real PostgreSQL and Redis; Telegram and data.gov.in mocked), 29 dashboard tests, 5 Playwright
 end-to-end tests at 375 px and desktop, and CI on every push (backend, dashboard, image build and a fresh
 deployment). The tests include leakage checks (deleting future data changes no feature), failure modes (outages,
 schema changes, retraining crashes, notification failures) and checks that these documents match the code.
@@ -147,5 +147,5 @@ everything. Details: [docs/15](docs/15_infrastructure.md), [docs/13](docs/13_tel
 
 ## Status
 
-Phases 1–9 done (2026-11-27). Open: the manual end-to-end run with a real Telegram bot (needs a bot token), and
-publishing forecasts from a fresh clone (above). Not deployed publicly. Progress log: [PROGRESS.md](PROGRESS.md).
+Phases 1–9 done (2026-11-27); the Telegram bot passed a live run on 2026-12-01. Open: publishing forecasts from a
+fresh clone (above). Not deployed publicly. Progress log: [PROGRESS.md](PROGRESS.md).

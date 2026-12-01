@@ -43,7 +43,7 @@ plainly where it falls short: direction accuracy 61–77%, ranges that under-cov
 | 74.0–78.5% | how often four crops' 80% ranges held the price (Soyabean 55.7–61.5%) | docs/10 §1 |
 | 15 of 15 | deliberately worse candidates rejected by the gate on real data | docs/12 |
 | p95 ≤ 29 ms | API latency on a cache miss, one worker, laptop | docs/11 |
-| 121 / 29 / 7 | backend tests / dashboard tests / end-to-end runs | docs/17 |
+| 122 / 29 / 7 | backend tests / dashboard tests / end-to-end runs | docs/17 |
 
 ## 4. Design decisions you will be asked about
 
@@ -76,8 +76,8 @@ plainly where it falls short: direction accuracy 61–77%, ranges that under-cov
 - **"What went wrong?"** docs/17 §7: e.g. no connect timeout (130 s hangs during a database outage), a restore check
   that passed while comparing nothing, the line-ending hash difference found by CI, several data quirks of the source.
   Each was found by a test or a check and now has one.
-- **"Is it in production?"** No: it runs locally in Docker Compose; it has no public URL and no real users; the bot has
-  not been run against the real Telegram service yet; and a deployment from a fresh clone cannot publish forecasts
+- **"Is it in production?"** No: it runs locally in Docker Compose; it has no public URL and no real users (the bot was run live once, by its
+  owner); and a deployment from a fresh clone cannot publish forecasts
   yet, because range calibration starts from walk-forward predictions that are not in git (docs/19 §4).
 - **"How would it scale?"** Partition `price_observations` by date beyond tens of millions of rows; more API workers
   (rate limits are already shared through Redis); split the 1.78 GB image; MLflow server with a database backend.
@@ -93,6 +93,6 @@ plainly where it falls short: direction accuracy 61–77%, ranges that under-cov
 
 ## 7. What you would do next
 
-Run the bot with a real token; let a fresh deployment build its own calibration predictions; recalibrate ranges after volatility shifts and re-evaluate; add arrivals or weather if
+Let a fresh deployment build its own calibration predictions; recalibrate ranges after volatility shifts and re-evaluate; add arrivals or weather if
 a bulk source appears; link the remaining renamed mandis after review; measure test coverage; put Playwright in CI on
 a small fixture database; deploy behind HTTPS.

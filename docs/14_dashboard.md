@@ -91,8 +91,7 @@ one-time link for a test user (negative chat id, which no real Telegram private 
 
 ## 7. Limitations
 
-- The real-bot sign-in path (Telegram → `/login` → dashboard) has not been run: `TELEGRAM_BOT_TOKEN` is not set yet
-  (Phase 6). The dashboard side of sign-in was tested with codes issued by the same service function.
+- *Resolved 2026-12-01:* the real-bot sign-in path (Telegram → `/login` → dashboard) has been run (docs/13 §4a).
 - *Resolved in Phase 8:* the CSP is a meta tag; `frame-ancestors` and other header-only protections need the web server that hosts the
   build (Phase 8): nginx now sends them as headers (docs/15 §1). The session token is readable by page scripts (Bearer API on another origin); the CSP and the
   absence of third-party code and raw HTML are the mitigation.

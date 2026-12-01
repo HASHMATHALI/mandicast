@@ -35,7 +35,7 @@ database's series ids, which a newly loaded database does not reproduce. Without
 forecasts. Regenerating them for a new database (the Phase 3 runner, `python -m mandicast.forecast.run`, could; it also
 rewrites the tracked evaluation summaries next to them) has not been automated or tested. Listed in docs/19.
 | 9 | Open the dashboard | http://localhost:8090 (phone on the same network: not exposed; see §4) | Playwright against the Compose stack: 7 passed |
-| 10 | Telegram bot (optional) | put the token in `.env`, then `docker compose --profile bot up -d bot worker`; in Telegram send `/start` | without a token: exits with a clear message. **With a real token: not yet run** |
+| 10 | Telegram bot (optional) | put the token in `.env`, then `docker compose --profile bot up -d bot worker`; in Telegram send `/start` | without a token: exits with a clear message. **With a real token: run 2026-12-01** (docs/13 §4a) |
 | 11 | MLflow UI (optional) | `docker compose --profile tools up -d mlflow` → http://localhost:5000 (docs/16) | Phase 8 |
 | 12 | Backups | `scripts/backup.sh`; prove one restores: `scripts/restore_check.sh backups/<file>.dump` | 1.1 GB backup restored with identical counts (docs/15 §6) |
 

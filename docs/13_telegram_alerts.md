@@ -28,6 +28,7 @@ flowchart LR
 | `/alerts`, `/stop <n>` | List / remove my alerts (only my own) |
 | `/login` | One-time dashboard link (15 minutes; code in the URL fragment) |
 | `/privacy`, `/delete` | What is stored; delete everything (confirmed with a button) |
+| Misspelled names (added 2026-12-01) | A mandi name that matches nothing ("lasalgoan") is compared with every mandi of that crop (`difflib` similarity ≥ 0.75 against the name or its words); the 4 closest are offered as buttons, and a tap completes `/price`, `/forecast` or `/alert`. A misspelled crop gets "Did you mean Onion?". Under 4 letters, or nothing close: no guess |
 
 ## 2. Design decisions
 
@@ -62,7 +63,23 @@ flowchart LR
 | `pytest` | **109 passed** (95 earlier + 14 Phase 6, with Telegram replaced by a recording mock transport) |
 | `ruff check` | all checks passed |
 | Simulated chat on the real database (mock transport, temporary chat id deleted afterwards) | `/price onion lasalgaon` offered 4 matching mandis; `/forecast onion lasalgaon(niphad)` returned day 7 ₹4,043 (80% range ₹3,738–₹4,575) and day 14 ₹4,013 with the hold-out accuracy (10.3% vs 11.1% at 14 days) and the disclaimer; `/alert … forecast 3` created an alert |
-| **Real Telegram end-to-end run** | **Not done yet: needs `TELEGRAM_BOT_TOKEN` in `.env`** (see §5) |
+| **Real Telegram end-to-end run** | **passed on 2026-12-01** (§4a) |
+
+## 4a. Live run with a real bot (2026-12-01)
+
+The owner's bot (created with @BotFather), the Compose stack (`bot` and `worker` containers), the owner's own Telegram
+account on a phone; prices up to 26 Nov 2026.
+
+| Step | Result |
+|---|---|
+| `/start`, `/crops`, help | welcome with the commands and the privacy note; the crop list |
+| Mistakes: `/price onion lasalgoan`, `/forecast` and `/alert` without arguments, `/ price …` | "No mandi matching 'lasalgoan' reports Onion"; usage messages; "Unknown command" with the help. Correct; a misspelled mandi got no suggestion, so suggestions were added the same day (§1) |
+| `/forecast onion lasal` | 4 matching mandis as buttons; for Lasalgaon(Niphad): day 7 ₹4,043 (80% range ₹3,738–₹4,575), day 14 ₹4,013, hold-out accuracy 10.3% vs 11.1% at 14 days, disclaimer: the same numbers as the API and the dashboard |
+| `/alert onion lasal above 1000` | buttons; alert 15 created for Lasalgaon(Vinchur) |
+| `mandicast alerts` (job 30) | 1 price alert queued and **delivered through Telegram** on the first attempt (₹3,350 on 26 Nov ≥ ₹1,000); a second run queued and sent nothing |
+| `/login` from Telegram on the computer running the stack → link | dashboard signed in for 30 days; alert 15 and its sent message on the Alerts page; 1 of 2 codes used (the first, opened on the phone, expired unused: the link points to `localhost`) |
+| Network drop (13:47–13:50 IST) | the bot logged connection errors, retried every few seconds, and answered the messages sent meanwhile once reconnected |
+| Secrets | the token appears in no container log |
 
 ## 5. Running it with a real bot
 

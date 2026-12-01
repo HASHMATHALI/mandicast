@@ -132,20 +132,31 @@ class Bot:
         commodity = service.find_commodity(s, crop) if crop else None
         if commodity is None:
             names = ", ".join(n for _, n in service.commodities(s))
-            self.reply(chat_id, f"{usage}\nCrops: {names}")
+            close = service.suggest_commodity(s, crop) if crop else None
+            hint = f"No crop '{crop}'. Did you mean {close}?\n" if close else ""
+            self.reply(chat_id, f"{hint}{usage}\nCrops: {names}")
             return None
         if len(query) < 2:
             self.reply(chat_id, f"{usage}\nType at least 2 letters of the mandi name.")
             return None
         found = service.search_series(s, commodity[0], query)
         if not found:
-            self.reply(chat_id, f"No mandi matching '{query}' reports {commodity[1]}.")
+            close = service.suggest_series(s, commodity[0], query)
+            if close:  # a misspelling such as "lasalgoan": offer the nearest names; a tap completes the command
+                self.reply(chat_id, f"No mandi matching '{query}' reports {commodity[1]}. Did you mean one of these?",
+                           self._series_buttons(close, prefix))
+            else:
+                self.reply(chat_id, f"No mandi matching '{query}' reports {commodity[1]}.")
             return None
         if len(found) > 1:
             self.reply(chat_id, f"Which mandi? ({len(found)} shown, most recently reporting first)",
-                       [[(f"{f['market']}, {f['state']}", f"{prefix}{f['series_id']}")] for f in found])
+                       self._series_buttons(found, prefix))
             return None
         return found[0]["series_id"]
+
+    @staticmethod
+    def _series_buttons(series: list[dict], prefix: str) -> list[list[tuple[str, str]]]:
+        return [[(f"{f['market']}, {f['state']}", f"{prefix}{f['series_id']}")] for f in series]
 
     def _lookup(self, s, chat_id: int, cmd: str, arg: str) -> None:
         usage = f"Use {cmd} <crop> <mandi>, e.g. {cmd} onion lasalgaon"

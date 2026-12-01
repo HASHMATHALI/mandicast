@@ -26,7 +26,7 @@ Total: about 11–15 working days.
 | 3 | 2026-11-26 | met: every model vs baselines on the same folds; coverage measured; MLflow | docs/10 |
 | 4 | 2026-11-27 | met: API integration tests on real PostgreSQL | docs/11 |
 | 5 | 2026-11-27 | met: worse candidates rejected and rollback tested (on real data too) | docs/12 |
-| 6 | 2026-11-27 | **partly**: mocked-Telegram tests pass; **the manual run with a real bot is pending** (needs a bot token) | docs/13 |
+| 6 | 2026-11-27; live run 2026-12-01 | met: mocked-Telegram tests pass; manual run with a real bot passed (docs/13 §4a) | docs/13 |
 | 7 | 2026-11-27 | met: 375 px, history / forecast / range distinct, end-to-end tests | docs/14 |
 | 8 | 2026-11-27 | met: failure-mode tests pass; CI green on GitHub (run 46034190212) | docs/15, docs/17 |
 | 9 | 2026-11-27 | met: documents checked against the code, database and API by `tests/test_docs.py` and by hand | docs/README.md |

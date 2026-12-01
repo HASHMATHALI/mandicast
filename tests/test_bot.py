@@ -180,6 +180,29 @@ def test_price_lookup_with_disambiguation_buttons(world, tg, db):
 
 
 @pytest.mark.db
+def test_misspelled_names_get_suggestions_that_complete_the_command(world, tg, db):
+    """Found in the live run (docs/13 §4a): users misspell mandi names ("lasalgoan"). The nearest names are offered as
+    buttons, and a tap completes the original command."""
+    fake, client = tg
+    bot = Bot(db, client, world["settings"])
+    bot.handle_update(_msg(1001, "/price soyabean sehroe"))  # no mandi name contains "sehroe"
+    assert "Did you mean" in fake.sent(1001)[-1]
+    data = [row[0]["callback_data"] for row in fake.buttons()]
+    assert data[0] == f"p:{world['sehore']}"
+    bot.handle_update(_cb(1001, data[0]))
+    assert "Latest reported modal price" in fake.sent(1001)[-1]
+    bot.handle_update(_msg(1001, "/alert soyabean sehroe above 1000"))
+    data = [row[0]["callback_data"] for row in fake.buttons()]
+    assert data[0] == f"a:A:1000:{world['sehore']}"
+    bot.handle_update(_cb(1001, data[0]))
+    assert fake.sent(1001)[-1].startswith("Alert ") and "₹1,000" in fake.sent(1001)[-1]
+    bot.handle_update(_msg(1001, "/price soyabean qwxz"))  # nothing close: no guess, no buttons
+    assert fake.sent(1001)[-1] == "No mandi matching 'qwxz' reports Soyabean." and fake.buttons() == []
+    bot.handle_update(_msg(1001, "/forecast soyabin sehore"))
+    assert fake.sent(1001)[-1].startswith("No crop 'soyabin'. Did you mean Soyabean?")
+
+
+@pytest.mark.db
 def test_forecast_message_states_range_accuracy_and_disclaimer(world, tg, db):
     fake, client = tg
     bot = Bot(db, client, world["settings"])

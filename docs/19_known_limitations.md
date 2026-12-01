@@ -45,8 +45,6 @@ resolved later are marked there. Evidence for every number is in the linked docu
   predictions that are git-ignored and tied to the development database's series ids (docs/18 §2, note). Ingestion,
   history, comparisons and the API work; retraining is expected to work but was run only on the development database.
   Fix: a command that regenerates the calibration predictions for the current database, tested on a fresh load.
-- **The Telegram bot has not been run against the real Telegram service**: it is tested with a mocked Bot API and a
-  simulated chat on the real database. Running it needs a bot token in `.env` (docs/13, docs/18 step 10).
 - The Playwright tests are not in CI (they need the full 10 GB database); they pass locally and against the Compose
   stack.
 - Test coverage is not measured; no load or soak test beyond a single-worker latency benchmark (docs/17 §8).
@@ -67,5 +65,6 @@ resolved later are marked there. Evidence for every number is in the linked docu
 
 - English only (strings kept in one module for translation).
 - Forecast alerts look at the 7-day point only and fire at most once per weekly publication.
-- Mandi search is by name substring; comparison is limited to 4 mandis in the dashboard (10 in the API).
+- Mandi search is by name substring, with "Did you mean …?" suggestions for misspellings in the bot (not yet in the
+  dashboard's search box); comparison is limited to 4 mandis in the dashboard (10 in the API).
 - One user role; no admin interface (operations are CLI commands).

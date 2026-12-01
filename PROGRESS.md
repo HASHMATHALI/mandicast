@@ -2,7 +2,7 @@
 
 This file lets work resume without losing context. Update it at the end of every phase.
 
-## Current state: Phases 1–9 done (2026-11-27). CI green on GitHub. Open: the real-bot run (Phase 6, needs the owner's bot token) and publication from a fresh clone (docs/19 §4)
+## Current state: Phases 1–9 done (2026-11-27); Phase 6 live run with a real bot passed 2026-12-01. CI green on GitHub. Open: publication from a fresh clone (docs/19 §4)
 
 Repository: https://github.com/HASHMATHALI/mandicast (public, branch `main`). Commits so far: `ffc5c01` (Phases 1–8),
 `c61c4f4` (line-ending fix found by CI), then Phase 9. Commit and push only when the owner asks.
@@ -10,9 +10,17 @@ Repository: https://github.com/HASHMATHALI/mandicast (public, branch `main`). Co
 Run state: the whole stack runs in Docker Compose (`docker compose up -d`: db, redis, migrate, api, worker,
 dashboard at http://localhost:8090); PostgreSQL and Redis are still published on 127.0.0.1:5433 / 6380 for the venv.
 Production models for 2026Q4 in `models/` (gate passed, MLflow alias `production`); forecasts published for origin
-2026-11-23. `.env` has the data.gov.in key and `API_DB_PASSWORD` (generated 2026-11-27); `TELEGRAM_BOT_TOKEN` is
-empty. Role `mandicast_api` exists. Migrations at `0005`. Backup `backups/mandicast-20261127T143344Z.dump` (1.1 GB).
-No users or alerts in the database (test users are deleted).
+2026-11-23. `.env` has the data.gov.in key and `API_DB_PASSWORD` (generated 2026-11-27); `TELEGRAM_BOT_TOKEN` (since
+2026-12-01) and `VITE_BOT_USERNAME`. Role `mandicast_api` exists. Migrations at `0005`. Backup `backups/mandicast-20261127T143344Z.dump` (1.1 GB).
+One real user (the owner's Telegram chat) with alert 15 and its sent message (2026-12-01).
+
+## 2026-12-01: live bot run and spelling suggestions
+
+* Phase 6 live run with a real bot passed (docs/13 §4a).
+* Found there: users misspell mandi names ("lasalgoan"). The bot now offers the closest mandi names as buttons
+  (`service.suggest_series`, `difflib` ≥ 0.75; misspelled crops get "Did you mean …?"); tested on real names
+  (lasalgoan → the 4 Lasalgaon mandis, kolhapr → Kolhapur, agraa → Agra; gibberish → nothing; ~100 ms) and by
+  `test_misspelled_names_get_suggestions_that_complete_the_command`. `pytest` **122 passed**; bot container rebuilt.
 
 ## Phase 9: Final documentation ✅ (2026-11-27)
 
@@ -103,7 +111,7 @@ operations, limitations).
 labels; month ticks "Nov 26" read as a date; trend wording; unsent messages listed as "sent"; "not enough data" page
 541 px wide on a 375 px screen (found by the end-to-end overflow check).
 
-## Phase 6: Telegram bot and price alerts ✅ built and tested; ⏳ real-bot run (2026-11-27)
+## Phase 6: Telegram bot and price alerts ✅ (2026-11-27; live run with a real bot 2026-12-01)
 
 **Report:** `docs/13_telegram_alerts.md`; API `docs/07_api_specification.md` §6; schema docs/04 (Alembic `0005`).
 
@@ -125,16 +133,12 @@ labels; month ticks "Nov 26" read as a date; trend wording; unsent messages list
 | `pytest` | **109 passed** (95 earlier + 14 Phase 6, Telegram mocked); ruff clean |
 | Cache isolation with real Redis | two users' `/v1/alerts` never served from the shared cache; public data still cached |
 | Simulated chat on the real database | `/price`, `/forecast`, `/alert` produce correct messages on real data; temporary user deleted |
-| Real Telegram end-to-end | **pending: owner to add `TELEGRAM_BOT_TOKEN` to `.env`** |
+| Real Telegram end-to-end (2026-12-01) | **passed**: commands, alert 15 delivered once through Telegram (nothing on a rerun), `/login` sign-in to the dashboard; finding: no spelling suggestions for mandi names (docs/13 §4a) |
 
 ## Next (exact steps)
-1. **Owner:** create a bot with @BotFather and put the token in `.env` (`TELEGRAM_BOT_TOKEN=`) with a text editor.
-   Then `docker compose --profile bot up -d bot worker`, send `/start`, `/forecast onion lasalgaon`, an
-   `/alert … above 1000`, `/login` (open the link: http://localhost:8090), and run `docker compose run --rm worker alerts`;
-   record the outcome here (Phase 6 exit criterion).
-2. Fresh-clone publication (docs/19 §4): a command that regenerates the calibration predictions for the current
+1. Fresh-clone publication (docs/19 §4): a command that regenerates the calibration predictions for the current
    database without touching the tracked evaluation files, tested on a freshly loaded database.
-3. Optional: VeriTrace resumes at its Phase 2 write-up (`../veritrace/PROGRESS.md`).
+2. Optional: VeriTrace resumes at its Phase 2 write-up (`../veritrace/PROGRESS.md`).
 
 ## Phase 5: MLOps — retraining, gate, rollback, monitoring ✅ (2026-11-27)
 

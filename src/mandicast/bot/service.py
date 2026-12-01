@@ -6,7 +6,9 @@ Privacy: a user is a Telegram chat id and nothing else. One-time login codes and
 
 from __future__ import annotations
 
+import difflib
 import hashlib
+import re
 import secrets
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -69,16 +71,53 @@ def _like(q: str) -> str:
     return "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
 
 
+_SERIES = (
+    "SELECT ps.id AS series_id, m.id AS market_id, coalesce(m.display_name, m.name) AS market, "
+    "coalesce(d.display_name, d.name) AS district, coalesce(st.display_name, st.name) AS state, ps.last_date, "
+    "ps.eligible_for_forecast FROM price_series ps JOIN markets m ON m.id = ps.market_id "
+    "JOIN districts d ON d.id = m.district_id JOIN states st ON st.id = d.state_id WHERE ps.commodity_id = :c")
+SUGGEST_CUTOFF = 0.75  # "lasalgoan" vs "lasalgaon" scores 0.89; unrelated names stay well below
+
+
 def search_series(s: Session, commodity_id: int, query: str, limit: int = 8) -> list[dict]:
     """Series of a commodity whose mandi name contains `query`, most recently reporting first."""
     rows = s.execute(text(
-        "SELECT ps.id AS series_id, m.id AS market_id, coalesce(m.display_name, m.name) AS market, "
-        "coalesce(d.display_name, d.name) AS district, coalesce(st.display_name, st.name) AS state, ps.last_date, "
-        "ps.eligible_for_forecast FROM price_series ps JOIN markets m ON m.id = ps.market_id "
-        "JOIN districts d ON d.id = m.district_id JOIN states st ON st.id = d.state_id "
-        "WHERE ps.commodity_id = :c AND coalesce(m.display_name, m.name) ILIKE :q ESCAPE '\\' "
+        _SERIES + " AND coalesce(m.display_name, m.name) ILIKE :q ESCAPE '\\' "
         "ORDER BY ps.last_date DESC NULLS LAST, 3 LIMIT :n"), {"c": commodity_id, "q": _like(query), "n": limit}).all()
     return [dict(r._mapping) for r in rows]
+
+
+def _norm(name: str) -> str:
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", name.lower()).split())
+
+
+def similarity(query: str, name: str) -> float:
+    """How close a typed name is to a mandi name (0–1): the best match against the whole name or any run of as many
+    of its words as the query has, so "lasalgoan" is compared with "lasalgaon" in "Lasalgaon(Niphad)"."""
+    q, words = _norm(query), _norm(name).split()
+    k = max(1, len(q.split()))
+    parts = {" ".join(words)} | {" ".join(words[i:i + k]) for i in range(max(1, len(words) - k + 1))}
+    return max(difflib.SequenceMatcher(None, q, p).ratio() for p in parts)
+
+
+def suggest_series(s: Session, commodity_id: int, query: str, limit: int = 4) -> list[dict]:
+    """Series whose mandi name is close to a misspelled `query`, closest first, then most recently reporting. Used
+    only when `search_series` finds nothing; queries shorter than 4 letters get no suggestions (too many near
+    matches)."""
+    if len(_norm(query).replace(" ", "")) < 4:
+        return []
+    rows = s.execute(text(_SERIES), {"c": commodity_id}).all()
+    scored = [(similarity(query, r.market), r) for r in rows]
+    close = sorted(((sc, r) for sc, r in scored if sc >= SUGGEST_CUTOFF),
+                   key=lambda x: (-x[0], -(x[1].last_date.toordinal() if x[1].last_date else 0), x[1].market))
+    return [dict(r._mapping) for _, r in close[:limit]]
+
+
+def suggest_commodity(s: Session, name: str) -> str | None:
+    """The crop a misspelled name most likely means ("onoin" → "Onion"), or None."""
+    names = [n for _, n in commodities(s)]
+    match = difflib.get_close_matches(name.strip().lower(), [n.lower() for n in names], n=1, cutoff=0.6)
+    return next(n for n in names if n.lower() == match[0]) if match else None
 
 
 def series_label(s: Session, series_id: int) -> dict | None:

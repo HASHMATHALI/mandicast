@@ -7,7 +7,7 @@ docs/15 §2. How to run each suite: §6.
 
 | Suite | Size | Runs on | Latest result |
 |---|---|---|---|
-| Backend: pytest (`tests/`) | **121 tests** in 12 files | real PostgreSQL 16 (`mandicast_test`, rebuilt from the migrations per session) and Redis 8; Telegram and data.gov.in mocked | 121 passed on Windows (34.5 s); the 116 without `test_docs.py` also on a Linux checkout and on **GitHub Actions**; the 121 on GitHub after the Phase 9 push (§4) |
+| Backend: pytest (`tests/`) | **122 tests** in 12 files | real PostgreSQL 16 (`mandicast_test`, rebuilt from the migrations per session) and Redis 8; Telegram and data.gov.in mocked | 122 passed on Windows (37.5 s, 2026-12-01); earlier counts also on a Linux checkout and on **GitHub Actions** (§4) |
 | Dashboard: Vitest + Testing Library (`dashboard/src/**/*.test.*`) | **29 tests** in 4 files | jsdom; component tests use real API responses recorded 2026-11-27 (`src/test/fixtures/`) | 29 passed (local and GitHub Actions) |
 | End-to-end: Playwright (`dashboard/e2e/`) | **5 tests, 7 runs** (5 at 375 px with touch, 2 also on desktop) | installed Edge, production build, real API and full database | 7 passed (local dev servers; and against the Compose stack) |
 | Static checks | — | ruff (Python), `tsc` strict, ESLint (no raw HTML), `pip-audit`, `npm audit` | clean / 0 known vulnerabilities |
@@ -28,7 +28,7 @@ list what is exercised instead.
 | `test_serving.py` | 9 | Frozen-code guard (accepts only a verifiable documented edit); calibration uses only targets before the origin; artifact SHA-256 checked; publication idempotent and never overwrites; database refuses inconsistent intervals and a second production model |
 | `test_mlops.py` | 19 | Promotion gate: promotes a good candidate, **rejects deliberately worse ones**, rejects broken predictions; validation before training; PSI drift; rollback restores the previous model; a production model failing re-evaluation is rolled back; a training crash in the scheduled job changes nothing; last-value publication, monitoring and their API |
 | `test_api.py` | 23 | Every endpoint family; strict parameters; pagination; primary values without filling; trends equal a direct computation; insufficient data / model unavailable; read-only DB sessions; generic 500s; rate limit (per client, shared through Redis, `X-Forwarded-For` trusted only when configured); cache hit then invalidation by new data; database and Redis outages |
-| `test_bot.py` | 15 | Telegram client (rate limits, token never in errors); only chat ids stored; groups ignored; commands; alerts sent once (idempotency keys), paused when blocked, retried on 5xx up to 5 times; login link → session → alert API; expiry and purge; personal responses never cached |
+| `test_bot.py` | 16 | Telegram client (rate limits, token never in errors); only chat ids stored; groups ignored; commands; alerts sent once (idempotency keys), paused when blocked, retried on 5xx up to 5 times; login link → session → alert API; expiry and purge; personal responses never cached |
 | `test_db_roles.py` | 2 | The `mandicast_api` role reads everything, writes only the 5 account tables, cannot create, drop or truncate; the API serves and signs in with it |
 | `test_dashboard_contract.py` | 1 | The dashboard's copy of the OpenAPI document equals the API's |
 | `test_docs.py` (Phase 9) | 5 | The documents match what exists: the column reference in docs/05 equals a database built from the migrations; docs/07 lists exactly the API's operations; every documented CLI command, file path, link and cited test name exists |
@@ -56,6 +56,8 @@ list what is exercised instead.
 | 2026-11-27 | **GitHub Actions run 46034190212** (commit `c61c4f4`) | **all 3 jobs passed** (backend 1 min 38 s, dashboard 25 s, images + fresh deployment 1 min 52 s) |
 | 2026-11-27 | Phase 9: dashboard rebuilt (live-accuracy note shown as a sentence); Playwright against the Compose stack | first run straight after the screenshot script: 5 of 7 (2 hit the rate limit, "Too many requests"); rerun a minute later: **7 passed** |
 | 2026-11-27 | Phase 9: `test_docs.py` added (Windows venv) | **121 passed** in 34.5 s; on first run it found stale documentation (a renamed test cited in docs/09; a non-existent `name_aliases.entity_id` in docs/04), fixed |
+| 2026-12-01 | Spelling suggestions added to the bot (`test_misspelled_names_get_suggestions_that_complete_the_command`) | **122 passed** in 37.5 s |
+| 2026-12-01 | Live run with a real Telegram bot (Phase 6 exit criterion) | **passed**: commands, alert delivered once through Telegram, `/login` sign-in to the dashboard (docs/13 §4a) |
 | 2026-11-27 | **GitHub Actions run 46037678158** (commit `8f56e96`, Phase 9) | **all 3 jobs passed**, including the 121 backend tests on Linux (the generated schema reference matches a database migrated on Linux too) |
 
 **What the first GitHub run found.** The frozen forecasting code is identified by the SHA-256 of its exact bytes. It
@@ -107,7 +109,6 @@ self-contained `npm run test:e2e` starts its own API with a higher limit.
 
 ## 8. Not tested
 
-- The bot against the real Telegram service (mocked only; waits for a bot token, docs/13).
 - A complete deployment from a fresh clone with data: backfill, retrain and publication were run on the development
   database only; publication on a newly loaded database is known not to work yet (docs/18 §2).
 - Load beyond the single-worker benchmark; no soak or concurrency test of the full stack.
