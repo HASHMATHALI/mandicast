@@ -21,6 +21,9 @@ One real user (the owner's Telegram chat) with alert 15 and its sent message (20
   (`service.suggest_series`, `difflib` ≥ 0.75; misspelled crops get "Did you mean …?"); tested on real names
   (lasalgoan → the 4 Lasalgaon mandis, kolhapr → Kolhapur, agraa → Agra; gibberish → nothing; ~100 ms) and by
   `test_misspelled_names_get_suggestions_that_complete_the_command`. `pytest` **122 passed**; bot container rebuilt.
+* CI on that push failed only at `npm audit`: a new critical advisory for `cross-spawn` ≤ 7.0.6 (ESLint's dependency,
+  development only). 7.1.2 reviewed (code diff = the escaping fix; same maintainer and dependencies) and locked;
+  dashboard checks pass locally with 0 vulnerabilities (docs/17 §4).
 
 ## Phase 9: Final documentation ✅ (2026-11-27)
 
